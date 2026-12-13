@@ -2,11 +2,13 @@ package com.universite.gestion.controller;
 
 import com.universite.gestion.model.Etudiant;
 import com.universite.gestion.repository.EtudiantRepository;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/etudiants")
@@ -18,13 +20,11 @@ public class EtudiantController {
         this.repository = repository;
     }
 
-    // READ : afficher tous les étudiants
     @GetMapping
     public List<Etudiant> lister() {
         return repository.findAll();
     }
 
-    // READ : afficher un étudiant par son identifiant
     @GetMapping("/{id}")
     public ResponseEntity<Etudiant> chercher(@PathVariable Long id) {
         return repository.findById(id)
@@ -32,17 +32,19 @@ public class EtudiantController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // CREATE : ajouter un étudiant
     @PostMapping
-    public ResponseEntity<Etudiant> ajouter(@RequestBody Etudiant etudiant) {
+    public ResponseEntity<?> ajouter(@Valid @RequestBody Etudiant etudiant) {
+        if (repository.existsByEmail(etudiant.getEmail())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "Cet email est déjà utilisé"));
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(repository.save(etudiant));
     }
 
-    // UPDATE : modifier un étudiant
     @PutMapping("/{id}")
     public ResponseEntity<Etudiant> modifier(@PathVariable Long id,
-                                             @RequestBody Etudiant etudiant) {
+                                             @Valid @RequestBody Etudiant etudiant) {
         return repository.findById(id).map(existant -> {
             existant.setNom(etudiant.getNom());
             existant.setEmail(etudiant.getEmail());
@@ -50,7 +52,6 @@ public class EtudiantController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
-    // DELETE : supprimer un étudiant
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
         if (!repository.existsById(id)) {
