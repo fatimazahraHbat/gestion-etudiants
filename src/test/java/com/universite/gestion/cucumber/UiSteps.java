@@ -23,6 +23,8 @@ public class UiSteps {
 
     private WebDriver driver;
 
+    private String nomAjoute;
+
     @Before("@ui or @smoke")
     public void ouvrirLeNavigateur() {
         ChromeOptions options = new ChromeOptions();
@@ -57,10 +59,24 @@ public class UiSteps {
         driver.findElement(By.id("ajouter")).click();
     }
 
+    @Quand("j'ajoute depuis l'interface un étudiant avec un email unique")
+    public void jAjouteUnEtudiantUnique() {
+        String suffixe = String.valueOf(System.currentTimeMillis());
+        nomAjoute = "Smoke " + suffixe;
+        saisir("nom", nomAjoute);
+        saisir("email", "smoke" + suffixe + "@univ.ma");
+        driver.findElement(By.id("ajouter")).click();
+    }
+
     @Alors("l'étudiant {string} apparaît dans la liste affichée")
     public void lEtudiantApparait(String nom) {
         attendre().until(d -> d.findElements(By.cssSelector("#liste .etudiant"))
                 .stream().anyMatch(li -> li.getText().contains(nom)));
+    }
+
+    @Alors("l'étudiant ajouté apparaît dans la liste affichée")
+    public void lEtudiantAjouteApparait() {
+        lEtudiantApparait(nomAjoute);
     }
 
     @Alors("le message affiché est {string}")
